@@ -10,7 +10,7 @@
 #include <kern/cpu/cpu.h>
 
 #ifndef PERM_BSP
-#define PERM_BSP 0x200 
+#define PERM_BSP 0x200
 #endif
 /************************************************************************************/
 //==================================================================================//
@@ -40,7 +40,6 @@ void kheap_init()
 #define PAGE_FREE      0
 #define PAGE_BUDDY     1
 #define PAGE_ALLOCATED 2
-#define PERM_BSP 0x200
 
 static uint8  page_type[NUM_OF_HEAP_PAGES];
 static unsigned alloc_size[NUM_OF_HEAP_PAGES];
