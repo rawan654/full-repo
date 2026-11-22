@@ -53,7 +53,7 @@ void sleep(struct Channel *chan, struct kspinlock* lk)
 	    e->channel = NULL;
 	    release_kspinlock(&ProcessQueues.qlock);
 	    acquire_kspinlock(lk);
-	panic("sleep() is not implemented yet...!!");
+//	panic("sleep() is not implemented yet...!!");
 }
 
 //==================================================
@@ -75,7 +75,7 @@ void wakeup_one(struct Channel *chan)
         sched_insert_ready(e);
     }
     release_kspinlock(&ProcessQueues.qlock);
-	panic("wakeup_one() is not implemented yet...!!");
+//	panic("wakeup_one() is not implemented yet...!!");
 }
 
 //====================================================
@@ -100,5 +100,5 @@ void wakeup_all(struct Channel *chan)
 	    }
 
 	    release_kspinlock(&ProcessQueues.qlock);
-	panic("wakeup_all() is not implemented yet...!!");
+//	panic("wakeup_all() is not implemented yet...!!");
 }
