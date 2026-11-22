@@ -934,7 +934,11 @@ void* create_user_kern_stack(uint32* ptr_user_page_directory)
 	}
 
 	uint32 ptr_guard = (uint32)ptr_to_start_of_stack;
-	unmap_frame(ptr_user_page_directory, ptr_guard);
+	uint32 *page_table = NULL;
+	uint32 is_exist = get_page_table(ptr_user_page_directory, ptr_guard, &page_table);
+	if(is_exist == TABLE_IN_MEMORY){
+		page_table[PTX(ptr_guard)] &= ~PERM_PRESENT;
+	}
 
 	return ptr_to_start_of_stack;
 
