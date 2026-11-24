@@ -301,7 +301,8 @@ void add_element_to_list(struct Env * faulted_env, uint32 fault_va){
 		if (!((fault_va >= USER_HEAP_START && fault_va < USER_HEAP_MAX) || (fault_va >= USTACKBOTTOM && fault_va < USTACKTOP))){
 			unmap_frame(faulted_env->env_page_directory, fault_va);
 			env_exit();
-			}
+			return;
+		}
 	}
 
 //	env_page_ws_print(faulted_env);
