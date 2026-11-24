@@ -345,28 +345,6 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va)
 //			panic("page_fault_handler().FIFO PLACEMENT is not implemented yet...!!");
 
 			add_element_to_list(faulted_env, fault_va);
-
-//			struct FrameInfo* ptr_nw_frame;
-//			int nw_frame = allocate_frame(&ptr_nw_frame);
-//			map_frame(faulted_env->env_page_directory, ptr_nw_frame, fault_va, PERM_WRITEABLE | PERM_USER | PERM_PRESENT);
-//			int is_exist = pf_read_env_page(faulted_env, (void*)fault_va);
-//
-//			if (is_exist == E_PAGE_NOT_EXIST_IN_PF){
-//				if (!((fault_va >= USER_HEAP_START && fault_va < USER_HEAP_MAX) || (fault_va >= USTACKBOTTOM && fault_va < USTACKTOP))){
-//					unmap_frame(faulted_env->env_page_directory, fault_va);
-//					env_exit();
-//				}
-//			}
-//			env_page_ws_print(faulted_env);
-//
-//			struct WorkingSetElement* nw_faulted_ws = env_page_ws_list_create_element (faulted_env, fault_va);
-//			LIST_INSERT_TAIL(&faulted_env->page_WS_active_list, nw_faulted_ws);
-//
-//			if(LIST_SIZE(&(faulted_env->page_WS_active_list)) == faulted_env->page_WS_max_size) {
-//				faulted_env->page_last_WS_element = LIST_FIRST(&(faulted_env->page_WS_active_list));
-//			}
-//
-//			env_page_ws_print(faulted_env);
 		}
 		else if(isPageReplacmentAlgorithmLRU(PG_REP_LRU_LISTS_APPROX))
 		{
