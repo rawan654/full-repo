@@ -327,6 +327,73 @@ void add_element_to_list_FIFO(struct Env * faulted_env, uint32 fault_va){
 
 }
 
+void add_element_to_list_LRU(struct Env * faulted_env, uint32 fault_va){
+
+		// 1st list not full
+		if (faulted_env->page_last_WS_element == NULL){
+			struct FrameInfo* ptr_nw_frame;
+			int nw_frame = allocate_frame(&ptr_nw_frame);
+			map_frame(faulted_env->env_page_directory, ptr_nw_frame, fault_va, PERM_WRITEABLE | PERM_USER | PERM_PRESENT);
+			struct WorkingSetElement* nw_faulted_ws = env_page_ws_list_create_element (faulted_env, fault_va);
+
+			LIST_INSERT_HEAD(&faulted_env->page_WS_active_list, nw_faulted_ws);
+
+			int size_active = faulted_env->page_WS_max_size - faulted_env->page_WS_active_list + 1;
+			if (LIST_SIZE(&(faulted_env->page_WS_active_list)) == size_active){
+				faulted_env->page_last_WS_element = LIST_FIRST(&(faulted_env->page_WS_active_list));
+			}
+		}
+		else{
+			// check if faulted in 2nd
+			struct WorkingSetElement* nw_faulted_ws;
+			LIST_FOREACH(nw_faulted_ws, faulted_env->page_WS_second_list, WorkingSetElement){
+				if (fault_va == nw_faulted_ws->virtual_address){
+					// mark present to elem in 2st and unpresent to 1st
+					uint32 *page_table_victim = NULL;
+					uint32 is_exist = get_page_table(faulted_env->env_page_directory, fault_va, &page_table_victim);
+					if(is_exist == TABLE_IN_MEMORY){
+							page_table_victim[PTX(fault_va)] |= PERM_PRESENT;
+					}
+
+					// 1st
+					struct WorkingSetElement* victim_active = LIST_LAST(faulted_env->page_WS_active_list);
+					*page_table_victim = NULL;
+					is_exist = get_page_table(faulted_env->env_page_directory, victim_active->virtual_address, &page_table_victim);
+					if(is_exist == TABLE_IN_MEMORY){
+						page_table_victim[PTX(victim_active->virtual_address)] &= ~PERM_PRESENT;
+					}
+
+					LIST_REMOVE(&faulted_env->page_WS_second_list, nw_faulted_ws);
+					LIST_REMOVE(&faulted_env->page_WS_active_list, victim_active);
+					LIST_INSERT_HEAD(&faulted_env->page_WS_active_list, nw_faulted_ws);
+					return;
+				}
+			}
+
+			// overflow
+			struct WorkingSetElement* victim_active  =  LIST_LAST(&faulted_env->page_WS_active_list);
+			uint32 *page_table_victim = NULL;
+			uint32 is_exist = get_page_table(faulted_env->env_page_directory, victim_active->virtual_address, &page_table_victim);
+			if(is_exist == TABLE_IN_MEMORY){
+				page_table_victim[PTX(victim_active->virtual_address)] &= ~PERM_PRESENT;
+			}
+
+			LIST_REMOVE(&faulted_env->page_WS_active_list, nw_faulted_ws);
+			LIST_INSERT_HEAD(&faulted_env->page_WS_second_list, nw_faulted_ws);
+
+
+			struct FrameInfo* ptr_nw_frame;
+			int nw_frame = allocate_frame(&ptr_nw_frame);
+			map_frame(faulted_env->env_page_directory, ptr_nw_frame, fault_va, PERM_WRITEABLE | PERM_USER | PERM_PRESENT);
+			struct WorkingSetElement* nw_faulted_ws = env_page_ws_list_create_element (faulted_env, fault_va);
+
+			LIST_INSERT_HEAD(&faulted_env->page_WS_active_list, nw_faulted_ws);
+
+		}
+
+	//	env_page_ws_print(faulted_env);
+}
+
 void page_fault_handler(struct Env * faulted_env, uint32 fault_va)
 {
 #if USE_KHEAP
@@ -353,7 +420,9 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va)
 			//TODO: [PROJECT'26.IM#1] FAULT HANDLER II - [2] LRU Placement
 			//Your code is here
 			//Comment the following line
-			panic("page_fault_handler().LRU PLACEMENT is not implemented yet...!!");
+//			panic("page_fault_handler().LRU PLACEMENT is not implemented yet...!!");
+
+			add_element_to_list_LRU(faulted_env, fault_va);
 		}
 	}
 	else
