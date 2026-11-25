@@ -926,8 +926,8 @@ void* create_user_kern_stack(uint32* ptr_user_page_directory)
 	//return a pointer to the start of the allocated space (including the GUARD PAGE)
 
 	// try to allocate space if fail then panic
-	// use unmap to make guard page
-	// then return the ptr
+	// make guard page not present
+	// then return the ptr to the start of stack
 	void* ptr_to_start_of_stack = kmalloc(KERNEL_STACK_SIZE);
 	if (ptr_to_start_of_stack == NULL){
 		panic("Failed to create space for user kernel stack in create_user_kern_stack()");
