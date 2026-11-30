@@ -438,7 +438,7 @@ void remove_element_from_list_LRU(struct Env *faulted_env, uint32 fault_va){
 					page_table_victim[PTX(victim_active->virtual_address)] &= ~PERM_PRESENT;
 				}
 
-				cprintf("BUG HERE remove LRU");
+//				cprintf("BUG HERE remove LRU");
 				LIST_REMOVE(&faulted_env->page_WS_second_list, nw_faulted_ws);
 				LIST_REMOVE(&faulted_env->page_WS_active_list, victim_active);
 				LIST_INSERT_HEAD(&faulted_env->page_WS_active_list, nw_faulted_ws);
@@ -521,11 +521,14 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va)
 			//Your code is here
 			//Comment the following line
 //			panic("page_fault_handler().LRU REPLACEMENT is not implemented yet...!!");
-			cprintf("Before removal lru");
-			env_page_ws_print(faulted_env);
+
+//			cprintf("Before removal lru");
+//			env_page_ws_print(faulted_env);
+
 			remove_element_from_list_LRU(faulted_env, fault_va);
-			cprintf("After removal lru");
-			env_page_ws_print(faulted_env);
+
+//			cprintf("After removal lru");
+//			env_page_ws_print(faulted_env);
 		}
 	}
 
