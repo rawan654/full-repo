@@ -9,7 +9,8 @@
 #include <kern/tests/utilities.h>
 #include <kern/cmd/command_prompt.h>
 #include <kern/cpu/cpu.h>
-
+#include <kern/cpu/sched.h>
+//new ^ Omnya
 //void on_clock_update_WS_time_stamps();
 extern void cleanup_buffers(struct Env* e);
 //================
@@ -678,14 +679,17 @@ void env_set_priority(int envID, int priority)
 	panic("env_set_priority() is not implemented yet...!!");
 }
 
-
+//New (Omnya)
+uint32 starv_threshh = 0; //Global Variables are automatically =0 BTW
 /************************************************************************************/
 void sched_set_starv_thresh(uint32 starvThresh)
 {
 	//TODO: [PROJECT'26.IM#3] CPU SCHEDULING - [1] sched_set_starv_thresh
 	//Your code is here
 	//Comment the following line
-	panic("sched_set_starv_thresh() is not implemented yet...!!");
+	//panic("sched_set_starv_thresh() is not implemented yet...!!");
+	starv_threshh = starvThresh;
+
 }
 /************************************************************************************/
 

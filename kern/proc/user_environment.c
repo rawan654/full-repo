@@ -1121,6 +1121,13 @@ void complete_environment_initialization(struct Env* e)
 		e->env_parent_id = cur_env->env_id;//curenv is the parent;
 	//========================================================
 	e->env_status = ENV_NEW;
+	e->MLFQ_WAIT_TIME  = 0;
+
+	//NEW OMNYA
+	//MLFQ : NEW process should start at the highest priority level(levl0)
+	if(scheduler_method==SCH_MLFQ)
+	   e->priority=0;
+
 
 	// Clear out all the saved register state,
 	// to prevent the register values

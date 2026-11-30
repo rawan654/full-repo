@@ -16,7 +16,8 @@
 #define SCH_MLFQ 	1
 #define SCH_BSD 	2
 #define SCH_PRIRR 	3
-
+//new (Omnya)
+extern uint32 starv_threshh;
 unsigned scheduler_method ;
 
 ///Scheduler Queues

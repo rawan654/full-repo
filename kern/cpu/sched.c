@@ -14,6 +14,7 @@
 #include <kern/conc/bigkernellock.h>
 
 
+
 uint32 isSchedMethodRR(){return (scheduler_method == SCH_RR);}
 uint32 isSchedMethodMLFQ(){return (scheduler_method == SCH_MLFQ); }
 uint32 isSchedMethodBSD(){return(scheduler_method == SCH_BSD); }
@@ -66,7 +67,7 @@ fos_scheduler(void)
 	c->proc = 0;
 	c->scheduler_status = SCH_STARTED;
 	cpuclk_start();
-	
+
 	//This variable should be set to the next environment to be run (if any)
 	struct Env* next_env = NULL;
 
@@ -225,6 +226,9 @@ void sched_init_RR(uint8 quantum)
 //===============================
 // [4] Initialize MLFQ Scheduler:
 //===============================
+
+//NEW (Omnya)
+
 void sched_init_MLFQ(uint8 numOfLevels, uint8 *quantumOfEachLevel, uint32 starvThresh)
 {
 	//=========================================
@@ -237,8 +241,39 @@ void sched_init_MLFQ(uint8 numOfLevels, uint8 *quantumOfEachLevel, uint32 starvT
 	{
 		//Your code is here
 		//Comment the following line
-		panic("sched_init_MLFQ() is not implemented yet...!!");
+		//panic("sched_init_MLFQ() is not implemented yet...!!");
+		if(numOfLevels == 0)
+		{
+			panic("number of Levels do not make sense\n");
+		}
+		if(quantumOfEachLevel == NULL)
+		{
+			panic("There is no quantum for each level\n");
+		}
+//		if(numOfLevels > 255)
+//		{
+//			panic("number of Levels do not make sense\n");
+//		}
+		num_of_ready_queues = numOfLevels;
+		sched_set_starv_thresh(starvThresh);
 
+		#if USE_KHEAP
+			ProcessQueues.env_ready_queues = kmalloc(sizeof(struct Env_Queue)*numOfLevels);
+			quantums = kmalloc(num_of_ready_queues * sizeof(uint8)) ;
+		#endif
+
+		#if USE_KHEAP
+		if(ProcessQueues.env_ready_queues == NULL || quantums == NULL)
+			{
+				panic("kmalloc() did not find enough space\n");
+			}
+        #endif
+		for(int i=0;i<numOfLevels;i++)
+		{
+
+			init_queue(&ProcessQueues.env_ready_queues[i]) ;
+			quantums[i]= quantumOfEachLevel[i];
+		}
 	}
 
 	//=========================================
@@ -325,7 +360,57 @@ struct Env* fos_scheduler_MLFQ()
 	//TODO: [PROJECT'26.IM#3] CPU SCHEDULING - [3] fos_scheduler_MLFQ
 	//Your code is here
 	//Comment the following line
-	panic("fos_scheduler_MLFQ() is not implemented yet...!!");
+	//panic("fos_scheduler_MLFQ() is not implemented yet...!!");
+	struct Env *curenvvv = get_cpu_proc();
+	//if condition for safety of priority range
+	if(curenvvv!=NULL)
+	{
+		if(curenvvv->priority <0 || curenvvv->priority>=num_of_ready_queues)
+		{
+			panic("Invalid current process priority");
+		}
+	}
+	struct Env *nextEnvvv = NULL;
+	if(curenvvv != NULL )
+	{
+		if(curenvvv->env_status == ENV_READY)
+		enqueue(&ProcessQueues.env_ready_queues[curenvvv->priority],curenvvv);
+
+	}
+	for(int i=0;i<=num_of_ready_queues - 1 ;i++)
+	{
+		if(!LIST_EMPTY(&ProcessQueues.env_ready_queues[i]))
+		{
+
+			nextEnvvv=dequeue(&ProcessQueues.env_ready_queues[i]);
+			//check if error comment next
+			//nextEnvvv->MLFQ_WAIT_TIME=0;
+			break;
+		}
+	}
+	uint8 QOQO;
+	if(nextEnvvv!=NULL)
+	{
+		//if condition for safety of priority range
+
+
+				if(nextEnvvv->priority <0 || nextEnvvv->priority>=num_of_ready_queues)
+				{
+					panic("Invalid next process priority");
+				}
+
+		QOQO = quantums[nextEnvvv->priority];
+		if(QOQO>0)
+		{cpuclk_set_counter(QOQO);}
+		else if(QOQO==0)
+		{cpuclk_stop();}
+
+	}
+
+
+	return nextEnvvv;
+
+
 }
 
 //=========================
@@ -363,7 +448,27 @@ void clock_interrupt_handler(struct Trapframe* tf)
 		//TODO: [PROJECT'26.IM#3] CPU SCHEDULING - [4] clock_interrupt_handler
 		//Your code is here
 		//Comment the following line
-		panic("clock_interrupt_handler() is not implemented yet...!!");
+		//panic("clock_interrupt_handler() is not implemented yet...!!");
+
+		struct Env* e;
+		acquire_kspinlock(&(ProcessQueues.qlock));
+		for(int i=0;i<num_of_ready_queues;i++)
+		{
+			if(i==0)
+				continue;
+			LIST_FOREACH(e,&ProcessQueues.env_ready_queues[i],Env)
+			{
+				e->MLFQ_WAIT_TIME=e->MLFQ_WAIT_TIME+1;
+				if(e->MLFQ_WAIT_TIME >starv_threshh)
+					{
+						remove_from_queue(&ProcessQueues.env_ready_queues[e->priority],e);
+						e->priority--;
+						enqueue(&ProcessQueues.env_ready_queues[e->priority],e);
+						e->MLFQ_WAIT_TIME=0;
+					}
+			}
+		}
+		release_kspinlock(&(ProcessQueues.qlock));
 	}
 
 	/********DON'T CHANGE THESE LINES***********/
