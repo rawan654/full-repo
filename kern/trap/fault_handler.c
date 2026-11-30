@@ -359,7 +359,7 @@ void add_element_to_list_LRU(struct Env * faulted_env, uint32 fault_va){
 			// check if faulted in 2nd
 			struct WorkingSetElement* nw_faulted_ws;
 			LIST_FOREACH(nw_faulted_ws, &faulted_env->page_WS_second_list, WorkingSetElement){
-				if (fault_va == nw_faulted_ws->virtual_address){
+				if (ROUNDDOWN(nw_faulted_ws->virtual_address,PAGE_SIZE) == ROUNDDOWN(fault_va,PAGE_SIZE)){
 					// mark present to elem in 2nd and unpresent to 1st
 					uint32 *page_table_victim = NULL;
 					uint32 is_exist = get_page_table(faulted_env->env_page_directory, fault_va, &page_table_victim);
@@ -414,7 +414,7 @@ void add_element_to_list_LRU(struct Env * faulted_env, uint32 fault_va){
 //			cprintf("BUG HERE add LRU2");
 
 		}
-	//	env_page_ws_print(faulted_env);
+//		env_page_ws_print(faulted_env);
 
 }
 
@@ -422,7 +422,7 @@ void remove_element_from_list_LRU(struct Env *faulted_env, uint32 fault_va){
 		struct WorkingSetElement* nw_faulted_ws;
 		// check if in 2nd list
 		LIST_FOREACH(nw_faulted_ws, &faulted_env->page_WS_second_list, WorkingSetElement){
-			if (fault_va == nw_faulted_ws->virtual_address){
+			if (ROUNDDOWN(nw_faulted_ws->virtual_address,PAGE_SIZE) == ROUNDDOWN(fault_va,PAGE_SIZE)){
 				// mark present to elem in 2nd and unpresent to 1st
 				uint32 *page_table_victim = NULL;
 				uint32 is_exist = get_page_table(faulted_env->env_page_directory, fault_va, &page_table_victim);
@@ -442,10 +442,12 @@ void remove_element_from_list_LRU(struct Env *faulted_env, uint32 fault_va){
 				LIST_REMOVE(&faulted_env->page_WS_second_list, nw_faulted_ws);
 				LIST_REMOVE(&faulted_env->page_WS_active_list, victim_active);
 				LIST_INSERT_HEAD(&faulted_env->page_WS_active_list, nw_faulted_ws);
+				LIST_INSERT_HEAD(&faulted_env->page_WS_second_list, victim_active);
 				faulted_env->page_last_WS_element = nw_faulted_ws;
 				return;
 			}
 
+		}
 			// Have victim in 2nd list
 			nw_faulted_ws = LIST_LAST(&faulted_env->page_WS_second_list);
 			unsigned int victim_va = nw_faulted_ws->virtual_address;
@@ -461,12 +463,12 @@ void remove_element_from_list_LRU(struct Env *faulted_env, uint32 fault_va){
 			}
 
 			env_page_ws_invalidate(faulted_env, victim_va);
-			LIST_REMOVE(&faulted_env->page_WS_second_list, nw_faulted_ws);
+//			env_page_ws_print(faulted_env);
 //			cprintf("BUG HERE add LRU22222222");
+
 			add_element_to_list_LRU(faulted_env, fault_va);
 
-//				env_page_ws_print(faulted_env);
-		}
+//			env_page_ws_print(faulted_env);
 }
 
 void page_fault_handler(struct Env * faulted_env, uint32 fault_va)
