@@ -100,6 +100,8 @@ void env_init(void)
 	for(; iEnv >= 0; iEnv--)
 	{
 		envs[iEnv].env_status = ENV_FREE;
+		//NEW OMNYA
+		envs[iEnv].MLFQ_IO_BLOCK=0;
 		envs[iEnv].env_id = 0;
 		LIST_INSERT_HEAD(&env_free_list, &envs[iEnv]);
 	}

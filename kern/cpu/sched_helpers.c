@@ -141,6 +141,8 @@ void sched_insert_ready(struct Env* env)
 	{
 		//cprintf("\nInserting %d into ready queue 0\n", env->env_id);
 		env->env_status = ENV_READY ;
+		if(isSchedMethodMLFQ())
+			env->MLFQ_WAIT_TIME = read_tsc();
 		enqueue(&(ProcessQueues.env_ready_queues[env->priority]), env);
 		env->isExpandedBefore = env->priority;
 	}

@@ -374,8 +374,11 @@ struct Env* fos_scheduler_MLFQ()
 	if(curenvvv != NULL )
 	{
 		if(curenvvv->env_status == ENV_READY)
-		enqueue(&ProcessQueues.env_ready_queues[curenvvv->priority],curenvvv);
-
+		{
+			curenvvv->MLFQ_WAIT_TIME = read_tsc();
+			enqueue(&ProcessQueues.env_ready_queues[curenvvv->priority],curenvvv);
+			//sched_insert_ready(curenvvv);
+		}
 	}
 	for(int i=0;i<=num_of_ready_queues - 1 ;i++)
 	{
@@ -401,7 +404,10 @@ struct Env* fos_scheduler_MLFQ()
 
 		QOQO = quantums[nextEnvvv->priority];
 		if(QOQO>0)
-		{cpuclk_set_counter(QOQO);}
+		{
+			cpuclk_set_counter(QOQO);
+			cpuclk_start();
+		}
 		else if(QOQO==0)
 		{cpuclk_stop();}
 
@@ -452,19 +458,22 @@ void clock_interrupt_handler(struct Trapframe* tf)
 
 		struct Env* e;
 		acquire_kspinlock(&(ProcessQueues.qlock));
-		for(int i=0;i<num_of_ready_queues;i++)
+		for(int i=1;i<num_of_ready_queues;i++)
 		{
-			if(i==0)
-				continue;
+
 			LIST_FOREACH(e,&ProcessQueues.env_ready_queues[i],Env)
 			{
-				e->MLFQ_WAIT_TIME=e->MLFQ_WAIT_TIME+1;
-				if(e->MLFQ_WAIT_TIME >starv_threshh)
+				//e->MLFQ_WAIT_TIME=e->MLFQ_WAIT_TIME+1;
+				//if(e->MLFQ_WAIT_TIME >starv_threshh)
+				uint64 waiting_time = read_tsc() - e->MLFQ_WAIT_TIME;
+				  if((waiting_time) > starv_threshh)
 					{
-						remove_from_queue(&ProcessQueues.env_ready_queues[e->priority],e);
-						e->priority--;
+						LIST_REMOVE(&ProcessQueues.env_ready_queues[e->priority],e);
+						e->priority=(e->priority)-1;
 						enqueue(&ProcessQueues.env_ready_queues[e->priority],e);
-						e->MLFQ_WAIT_TIME=0;
+						//e->MLFQ_WAIT_TIME=0;
+						e->MLFQ_WAIT_TIME = read_tsc();
+
 					}
 			}
 		}
@@ -489,6 +498,13 @@ void clock_interrupt_handler(struct Trapframe* tf)
 		}
 		//cprintf("\n***************\nClock Handler\n***************\n") ;
 		lapic_eoi();
+		if(isSchedMethodMLFQ())
+		{
+			if(p->priority < (num_of_ready_queues -1))
+			{
+				p->priority = (p->priority)+1;
+			}
+		}
 		yield();
 	}
 	/*****************************************/

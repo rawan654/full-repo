@@ -145,14 +145,15 @@ struct Env {
 	int priority;				// Current priority
 	char prog_name[PROGNAMELEN];// Program name (to print it via USER.cprintf in multitasking)
 	LIST_ENTRY(Env) prev_next_info;	// Free list link pointers
-
+	//NEW (OMNYA)
+	bool MLFQ_IO_BLOCK;
 	//================
 	/*CPU THREAD...*/
 	//================
 	struct Trapframe *env_tf;// Saved registers during the trap (at the top of the user kernel stack)
 	struct Context *context; // Saved registers for context switching (env <--> scheduler) (below the trap frame at the user kernel stack)
 	void* channel;			 // Address of the channel that it's blocked (sleep) on it
-	uint32 MLFQ_WAIT_TIME;
+	uint64 MLFQ_WAIT_TIME;
 	//================
 	/*ADDRESS SPACE*/
 	//================

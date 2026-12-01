@@ -48,6 +48,17 @@ void sleep(struct Channel *chan, struct kspinlock* lk)
 	    release_kspinlock(lk);
 	    e->channel = chan;
 	    e->env_status = ENV_BLOCKED;
+	    //NEW OMNYA
+	    if(isSchedMethodMLFQ())
+	    {
+	    	e->MLFQ_IO_BLOCK = (strcmp(chan->name,"keyboard channel")==0 ||
+	    						strcmp(chan->name, "DISK channel")==0);
+//	    	if(strcmp(chan->name,"keyboard channel")==0 ||
+//	    	   strcmp(chan->name,"DISK channel")==0)
+//	    		e->MLFQ_IO_BLOCK=1;
+//	    	else
+//	    		e->MLFQ_IO_BLOCK=0;
+	    }
 	    enqueue(&chan->queue, e);
 	    sched();
 	    e->channel = NULL;
@@ -72,6 +83,13 @@ void wakeup_one(struct Channel *chan)
     if (e != NULL) {
         e->channel = NULL;
         e->env_status = ENV_READY;
+        if(isSchedMethodMLFQ() && e->MLFQ_IO_BLOCK)
+        {
+        	        	e->priority=0;
+        	        	//NEW
+        	        	e->MLFQ_WAIT_TIME=read_tsc();
+        	        	e->MLFQ_IO_BLOCK=0;
+        }
         sched_insert_ready(e);
     }
     release_kspinlock(&ProcessQueues.qlock);
@@ -96,6 +114,13 @@ void wakeup_all(struct Channel *chan)
 	    while ((e = dequeue(&chan->queue)) != NULL) {
 	        e->channel = NULL;
 	        e->env_status = ENV_READY;
+	        if(isSchedMethodMLFQ() && e->MLFQ_IO_BLOCK)
+	          {
+	                e->priority=0;
+	                //NEW
+	                e->MLFQ_WAIT_TIME=read_tsc();
+	                e->MLFQ_IO_BLOCK=0;
+	          }
 	        sched_insert_ready(e);
 	    }
 
