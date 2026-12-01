@@ -417,7 +417,6 @@ void remove_element_from_list_LRU(struct Env *faulted_env, uint32 fault_va){
 
 		}
 
-
 		// Have victim in 2nd list
 		nw_faulted_ws = LIST_LAST(&faulted_env->page_WS_second_list);
 		unsigned int victim_va = nw_faulted_ws->virtual_address;
@@ -432,10 +431,11 @@ void remove_element_from_list_LRU(struct Env *faulted_env, uint32 fault_va){
 			int ret = pf_update_env_page(faulted_env, victim_va, ptr_frame_info_victim);
 		}
 
+		// mark present so invalidate can work
+		pt_set_page_permissions(faulted_env->env_page_directory, nw_faulted_ws->virtual_address, PERM_PRESENT, 0);
 		env_page_ws_invalidate(faulted_env, victim_va);
 //		env_page_ws_print(faulted_env);
 
-		// make new frame
 		struct FrameInfo* ptr_nw_frame;
 		int nw_frame = allocate_frame(&ptr_nw_frame);
 		map_frame(faulted_env->env_page_directory, ptr_nw_frame, fault_va, PERM_WRITEABLE | PERM_USER | PERM_PRESENT);
