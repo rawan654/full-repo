@@ -328,6 +328,21 @@ void add_element_to_list_FIFO(struct Env * faulted_env, uint32 fault_va){
 
 }
 
+void handle_overflow_LRU(struct Env * faulted_env, struct WorkingSetElement *victim_ws){
+
+	struct WorkingSetElement* victim_active  =  LIST_LAST(&faulted_env->page_WS_active_list);
+
+	LIST_REMOVE(&faulted_env->page_WS_active_list, victim_active);
+	LIST_INSERT_HEAD(&faulted_env->page_WS_second_list, victim_active);
+
+	// mark unpresent for 2nd
+	pt_set_page_permissions(faulted_env->env_page_directory, victim_active->virtual_address, 0, PERM_PRESENT);
+
+	// mark present for 1st
+	LIST_INSERT_HEAD(&faulted_env->page_WS_active_list, victim_ws);
+	pt_set_page_permissions(faulted_env->env_page_directory, victim_ws->virtual_address, PERM_PRESENT, 0);
+}
+
 void add_element_to_list_LRU(struct Env * faulted_env, uint32 fault_va){
 
 		// 1st list not full
@@ -347,9 +362,9 @@ void add_element_to_list_LRU(struct Env * faulted_env, uint32 fault_va){
 
 
 			struct WorkingSetElement* nw_faulted_ws = env_page_ws_list_create_element (faulted_env, fault_va);
-
 			LIST_INSERT_HEAD(&faulted_env->page_WS_active_list, nw_faulted_ws);
 
+			// ??????????????
 			int size_active = faulted_env->page_WS_max_size - faulted_env->page_2nd_WS_size + 1;
 			if (LIST_SIZE(&faulted_env->page_WS_active_list) == size_active){
 				faulted_env->page_last_WS_element = LIST_FIRST(&faulted_env->page_WS_active_list);
@@ -360,40 +375,14 @@ void add_element_to_list_LRU(struct Env * faulted_env, uint32 fault_va){
 			struct WorkingSetElement* nw_faulted_ws;
 			LIST_FOREACH(nw_faulted_ws, &faulted_env->page_WS_second_list, WorkingSetElement){
 				if (ROUNDDOWN(nw_faulted_ws->virtual_address,PAGE_SIZE) == ROUNDDOWN(fault_va,PAGE_SIZE)){
-					// mark present to elem in 2nd and unpresent to 1st
-					uint32 *page_table_victim = NULL;
-					uint32 is_exist = get_page_table(faulted_env->env_page_directory, fault_va, &page_table_victim);
-					if(is_exist == TABLE_IN_MEMORY){
-							page_table_victim[PTX(fault_va)] |= PERM_PRESENT;
-					}
-
-					// 1st
-					struct WorkingSetElement* victim_active = LIST_LAST(&faulted_env->page_WS_active_list);
-					page_table_victim = NULL;
-					is_exist = get_page_table(faulted_env->env_page_directory, victim_active->virtual_address, &page_table_victim);
-					if(is_exist == TABLE_IN_MEMORY){
-						page_table_victim[PTX(victim_active->virtual_address)] &= ~PERM_PRESENT;
-					}
-
-//					cprintf("BUG HERE add LRU");
+					// remove from 2nd and overflow
 					LIST_REMOVE(&faulted_env->page_WS_second_list, nw_faulted_ws);
-					LIST_REMOVE(&faulted_env->page_WS_active_list, victim_active);
-					LIST_INSERT_HEAD(&faulted_env->page_WS_active_list, nw_faulted_ws);
+					handle_overflow_LRU(faulted_env, nw_faulted_ws);
 					return;
 				}
 			}
 
-			// overflow
-			struct WorkingSetElement* victim_active  =  LIST_LAST(&faulted_env->page_WS_active_list);
-			uint32 *page_table_victim = NULL;
-			uint32 is_exist_table = get_page_table(faulted_env->env_page_directory, victim_active->virtual_address, &page_table_victim);
-			if(is_exist_table == TABLE_IN_MEMORY){
-				page_table_victim[PTX(victim_active->virtual_address)] &= ~PERM_PRESENT;
-			}
-//			cprintf("BUG HERE add LRU2");
-			LIST_REMOVE(&faulted_env->page_WS_active_list, victim_active);
-			LIST_INSERT_HEAD(&faulted_env->page_WS_second_list, victim_active);
-
+			// overflow without removing elem
 
 			struct FrameInfo* ptr_nw_frame;
 			int nw_frame = allocate_frame(&ptr_nw_frame);
@@ -408,67 +397,61 @@ void add_element_to_list_LRU(struct Env * faulted_env, uint32 fault_va){
 			}
 
 			struct WorkingSetElement* nw_faulted = env_page_ws_list_create_element (faulted_env, fault_va);
-
-			LIST_INSERT_HEAD(&faulted_env->page_WS_active_list, nw_faulted);
-			faulted_env->page_last_WS_element = nw_faulted;
-//			cprintf("BUG HERE add LRU2");
-
+			handle_overflow_LRU(faulted_env, nw_faulted);
 		}
 //		env_page_ws_print(faulted_env);
 
 }
 
 void remove_element_from_list_LRU(struct Env *faulted_env, uint32 fault_va){
-		struct WorkingSetElement* nw_faulted_ws;
+
 		// check if in 2nd list
+		struct WorkingSetElement* nw_faulted_ws;
 		LIST_FOREACH(nw_faulted_ws, &faulted_env->page_WS_second_list, WorkingSetElement){
 			if (ROUNDDOWN(nw_faulted_ws->virtual_address,PAGE_SIZE) == ROUNDDOWN(fault_va,PAGE_SIZE)){
-				// mark present to elem in 2nd and unpresent to 1st
-				uint32 *page_table_victim = NULL;
-				uint32 is_exist = get_page_table(faulted_env->env_page_directory, fault_va, &page_table_victim);
-				if(is_exist == TABLE_IN_MEMORY){
-						page_table_victim[PTX(fault_va)] |= PERM_PRESENT;
-				}
-
-				// 1st
-				struct WorkingSetElement* victim_active = LIST_LAST(&faulted_env->page_WS_active_list);
-				page_table_victim = NULL;
-				is_exist = get_page_table(faulted_env->env_page_directory, victim_active->virtual_address, &page_table_victim);
-				if(is_exist == TABLE_IN_MEMORY){
-					page_table_victim[PTX(victim_active->virtual_address)] &= ~PERM_PRESENT;
-				}
-
-//				cprintf("BUG HERE remove LRU");
+				// remove from 2nd and overflow
 				LIST_REMOVE(&faulted_env->page_WS_second_list, nw_faulted_ws);
-				LIST_REMOVE(&faulted_env->page_WS_active_list, victim_active);
-				LIST_INSERT_HEAD(&faulted_env->page_WS_active_list, nw_faulted_ws);
-				LIST_INSERT_HEAD(&faulted_env->page_WS_second_list, victim_active);
-				faulted_env->page_last_WS_element = nw_faulted_ws;
+				handle_overflow_LRU(faulted_env, nw_faulted_ws);
 				return;
 			}
 
 		}
-			// Have victim in 2nd list
-			nw_faulted_ws = LIST_LAST(&faulted_env->page_WS_second_list);
-			unsigned int victim_va = nw_faulted_ws->virtual_address;
-			int perms_victim = pt_get_page_permissions(faulted_env->env_page_directory, victim_va);
 
-			// modified ? write to disk
-			if (perms_victim & PERM_MODIFIED){
-				uint32 *page_table_victim = NULL;
-				get_page_table(faulted_env->env_page_directory, victim_va, &page_table_victim);
 
-				struct FrameInfo *ptr_frame_info_victim = get_frame_info(faulted_env->env_page_directory, victim_va, &page_table_victim);
-				int ret = pf_update_env_page(faulted_env, victim_va, ptr_frame_info_victim);
+		// Have victim in 2nd list
+		nw_faulted_ws = LIST_LAST(&faulted_env->page_WS_second_list);
+		unsigned int victim_va = nw_faulted_ws->virtual_address;
+		int perms_victim = pt_get_page_permissions(faulted_env->env_page_directory, victim_va);
+
+		// modified ? write to disk
+		if (perms_victim & PERM_MODIFIED){
+			uint32 *page_table_victim = NULL;
+			get_page_table(faulted_env->env_page_directory, victim_va, &page_table_victim);
+
+			struct FrameInfo *ptr_frame_info_victim = get_frame_info(faulted_env->env_page_directory, victim_va, &page_table_victim);
+			int ret = pf_update_env_page(faulted_env, victim_va, ptr_frame_info_victim);
+		}
+
+		env_page_ws_invalidate(faulted_env, victim_va);
+//		env_page_ws_print(faulted_env);
+
+		// make new frame
+		struct FrameInfo* ptr_nw_frame;
+		int nw_frame = allocate_frame(&ptr_nw_frame);
+		map_frame(faulted_env->env_page_directory, ptr_nw_frame, fault_va, PERM_WRITEABLE | PERM_USER | PERM_PRESENT);
+		int is_exist = pf_read_env_page(faulted_env, (void*)fault_va);
+		if (is_exist == E_PAGE_NOT_EXIST_IN_PF){
+			if (!((fault_va >= USER_HEAP_START && fault_va < USER_HEAP_MAX) || (fault_va >= USTACKBOTTOM && fault_va < USTACKTOP))){
+					unmap_frame(faulted_env->env_page_directory, fault_va);
+					env_exit();
+					return;
 			}
+		}
 
-			env_page_ws_invalidate(faulted_env, victim_va);
-//			env_page_ws_print(faulted_env);
-//			cprintf("BUG HERE add LRU22222222");
+		struct WorkingSetElement* nw_faulted = env_page_ws_list_create_element (faulted_env, fault_va);
+		handle_overflow_LRU(faulted_env, nw_faulted);
 
-			add_element_to_list_LRU(faulted_env, fault_va);
-
-//			env_page_ws_print(faulted_env);
+//		env_page_ws_print(faulted_env);
 }
 
 void page_fault_handler(struct Env * faulted_env, uint32 fault_va)
@@ -500,6 +483,7 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va)
 //			panic("page_fault_handler().LRU PLACEMENT is not implemented yet...!!");
 
 			add_element_to_list_LRU(faulted_env, fault_va);
+//			env_page_ws_print(faulted_env);
 		}
 	}
 	else
