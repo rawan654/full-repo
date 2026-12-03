@@ -364,7 +364,6 @@ void add_element_to_list_LRU(struct Env * faulted_env, uint32 fault_va){
 			struct WorkingSetElement* nw_faulted_ws = env_page_ws_list_create_element (faulted_env, fault_va);
 			LIST_INSERT_HEAD(&faulted_env->page_WS_active_list, nw_faulted_ws);
 
-			// ??????????????
 			int size_active = faulted_env->page_WS_max_size - faulted_env->page_2nd_WS_size + 1;
 			if (LIST_SIZE(&faulted_env->page_WS_active_list) == size_active){
 				faulted_env->page_last_WS_element = LIST_FIRST(&faulted_env->page_WS_active_list);
