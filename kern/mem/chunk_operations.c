@@ -165,10 +165,22 @@ void* sys_sbrk(int numOfPages)
 //=====================================
 void allocate_user_mem(struct Env* e, uint32 virtual_address, uint32 size)
 {
-	//TODO: [PROJECT'26.IM#2] USER HEAP - [4] allocate_user_mem
-	//Your code is here
-	//Comment the following line
-	panic("allocate_user_mem() is not implemented yet...!!");
+ //TODO: [PROJECT'26.IM#2] USER HEAP - [4] allocate_user_mem
+ //Your code is here
+ //Comment the following line
+ //panic("allocate_user_mem() is not implemented yet...!!");
+
+ uint32 start = ROUNDDOWN(virtual_address, PAGE_SIZE);
+ uint32 end = ROUNDUP(virtual_address + size, PAGE_SIZE);
+ for(uint32 current=start;current<end;current+=PAGE_SIZE){
+  uint32 *page_table = NULL;
+  int check = get_page_table(e->env_page_directory, current, &page_table);
+  if (check==TABLE_NOT_EXIST){
+
+   create_page_table(e->env_page_directory, current);}
+
+  pt_set_page_permissions(e->env_page_directory,current,PERM_UHPAGE,0);
+ }
 }
 
 //=====================================
@@ -179,7 +191,14 @@ void free_user_mem(struct Env* e, uint32 virtual_address, uint32 size)
 	//TODO: [PROJECT'26.IM#2] USER HEAP - [6] free_user_mem
 	//Your code is here
 	//Comment the following line
-	panic("free_user_mem() is not implemented yet...!!");
+	//panic("free_user_mem() is not implemented yet...!!");
+
+	for (uint32 current = virtual_address; current < virtual_address + size; current += PAGE_SIZE){
+
+		env_page_ws_invalidate(e, current);
+		pf_remove_env_page(e, current);
+		pt_set_page_permissions(e->env_page_directory, current, 0, PERM_UHPAGE);}
+
 }
 
 //=====================================
