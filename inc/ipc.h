@@ -77,3 +77,5 @@ int sys_ipc_send(uint32 destMailboxHandle, struct Message *msg);
 int sys_ipc_receive(uint32 srcMailboxHandle, struct Message *msg);
 int sys_ipc_broadcast(uint32 destMailboxHandle, struct Message *msg);
 #endif /* INC_IPC_H_ */
+#define CONNECT_SENDER   1
+#define CONNECT_RECEIVER 2
