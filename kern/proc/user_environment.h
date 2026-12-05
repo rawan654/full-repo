@@ -13,7 +13,7 @@
 //========================================================
 extern struct UserProgramInfo* ptr_UserPrograms;
 extern struct Env *envs;		// All environments
-//extern struct Env *curenv;	// Current environment
+extern struct Env *curenv;	// Current environment
 
 ///===================================================================================
 int envid2env(int32  envid, struct Env **env_store, bool checkperm);
