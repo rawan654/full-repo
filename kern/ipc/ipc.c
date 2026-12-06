@@ -5,6 +5,8 @@
  *      Author: HP
  */
 #include <kern/ipc/ipc.h>
+#include <inc/error.h>
+#include <kern/mem/kheap.h>
 
 
 //==================================================================================//
@@ -50,9 +52,21 @@ int ipc_create_env_mailbox(struct Env *e, uint32 mailboxSize)
 	//TODO: [PROJECT'26.IM#4] IPC#1 - [2] ipc_create_env_mailbox
 	//Your code is here
 	//Comment the following line
-	warn("Not Implemented Yet!");
+	//warn("Not Implemented Yet!");
 
 	//Note: this function already called in initialize_environment(...)
+	struct Mailbox* mb = (struct Mailbox*) kmalloc(sizeof(struct Mailbox));
+	if (mb == NULL)
+		return E_NO_MEM;
+	memset(mb, 0, sizeof(struct Mailbox));
+	mb->ownerID = e->env_id;
+	mb->msgsCnt = 0;
+	mb->msgsMaxCnt = mailboxSize;
+	LIST_INIT(&(mb->messages));
+	init_channel(&(mb->blockedSenders), "blocked senders");
+	init_channel(&(mb->blockedReceivers), "blocked receivers");
+	init_kspinlock(&(mb->lk), "mailbox lock");
+	e->myMailBox = mb;
 	return 0;
 }
 int ipc_delete_env_mailbox(struct Env *e)
